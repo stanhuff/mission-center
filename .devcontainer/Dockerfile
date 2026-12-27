@@ -45,7 +45,12 @@ ENV HOME=/home/$USERNAME
 
 # Install the Rust toolchain via rustup for the dev user (as CI does).
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
-ENV PATH=$HOME/.cargo/bin:$PATH
-RUN rustup component add rustfmt clippy
+RUN $HOME/.cargo/bin/rustup component add rustfmt clippy
+
+# Claude Code CLI (official native installer, installs to ~/.local/bin).
+RUN curl -fsSL https://claude.ai/install.sh | bash
+
+# ~/.local/bin for claude, ~/.cargo/bin for the Rust toolchain.
+ENV PATH=$HOME/.local/bin:$HOME/.cargo/bin:$PATH
 
 ENV DEBIAN_FRONTEND=

@@ -115,10 +115,12 @@ devcontainer up --workspace-folder .
 devcontainer exec --workspace-folder . bash
 ```
 
-Then build as described in [Building - Native](#building---native) below. Note
-that Mission Center reads host hardware (CPU/GPU/disk/network), so running the
-GUI meaningfully requires host device access and display forwarding; the
-container is intended primarily for building and development.
+Then build as described in [Building - Native](#building---native) below. The
+[Claude Code](https://claude.com/claude-code) CLI is also preinstalled in the
+container (`claude`). Note that Mission Center reads host hardware
+(CPU/GPU/disk/network), so running the GUI meaningfully requires host device
+access and display forwarding; the container is intended primarily for building
+and development.
 
 ### Building - Native
 
