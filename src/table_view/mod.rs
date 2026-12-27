@@ -147,6 +147,8 @@ mod imp {
 
         pub filter_list_model: RefCell<Option<gtk::FilterListModel>>,
         pub sort_list_model: RefCell<Option<gtk::SortListModel>>,
+        selection_model: RefCell<Option<gtk::SingleSelection>>,
+        scroll_position: Cell<f64>,
 
         search_configured: Cell<bool>,
         search_setup_tries: Cell<u8>,
@@ -186,6 +188,8 @@ mod imp {
 
                 filter_list_model: RefCell::new(None),
                 sort_list_model: RefCell::new(None),
+                selection_model: RefCell::new(None),
+                scroll_position: Cell::new(0.),
 
                 search_configured: Cell::new(false),
                 search_setup_tries: Cell::new(1),
@@ -524,6 +528,16 @@ mod imp {
             let column_view_title = self.column_view.first_child();
             adjust_view_header_alignment(column_view_title);
         }
+
+        fn map(&self) {
+            self.attach_model();
+            self.parent_map();
+        }
+
+        fn unmap(&self) {
+            self.parent_unmap();
+            self.detach_model();
+        }
     }
 
     impl BoxImpl for TableView {}
@@ -553,7 +567,10 @@ mod imp {
             let (sort_list_model, row_sorter) = self.setup_filter_model(filter_list_model);
             self.sort_list_model.replace(Some(sort_list_model.clone()));
             let selection_model = self.setup_selection_model(sort_list_model);
-            self.column_view.set_model(Some(&selection_model));
+            self.selection_model.replace(Some(selection_model.clone()));
+            if self.obj().is_mapped() {
+                self.attach_model();
+            }
 
             let _ = self.row_sorter.set(row_sorter);
 
@@ -718,6 +735,42 @@ mod imp {
 
             let model = gtk::FilterListModel::new(Some(tree_list_model), Some(filter));
             model
+        }
+
+        // GTK only frees the tiles of removed rows when the list is allocated, which doesn't happen
+        // while it is hidden. Refreshing a hidden list leaks tiles on every update, and each update
+        // walks all of them, until the UI thread hangs. So the view only has a model while mapped.
+        fn attach_model(&self) {
+            let selection_model = self.selection_model.borrow().clone();
+            if selection_model.is_none() || self.column_view.model().is_some() {
+                return;
+            }
+            self.column_view.set_model(selection_model.as_ref());
+
+            let scroll_position = self.scroll_position.get();
+            if scroll_position <= 0. {
+                return;
+            }
+
+            // The scroll range is only known again once the rows have been allocated
+            let frames = Cell::new(0);
+            self.column_view.add_tick_callback(move |column_view, _| {
+                frames.set(frames.get() + 1);
+                if frames.get() < 2 {
+                    return glib::ControlFlow::Continue;
+                }
+                if let Some(adjustment) = column_view.vadjustment() {
+                    adjustment.set_value(scroll_position);
+                }
+                glib::ControlFlow::Break
+            });
+        }
+
+        fn detach_model(&self) {
+            if let Some(adjustment) = self.column_view.vadjustment() {
+                self.scroll_position.set(adjustment.value());
+            }
+            self.column_view.set_model(gtk::SelectionModel::NONE);
         }
 
         fn setup_filter_model(
