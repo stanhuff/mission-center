@@ -1,0 +1,56 @@
+{
+  "name": "Mission Center (Rust + GTK4)",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": "."
+  },
+  "remoteUser": "ubuntu",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "rust-lang.rust-analyzer",
+        "mesonbuild.mesonbuild",
+        "tamasfe.even-better-toml",
+        "vadimcn.vscode-lldb"
+      ],
+      "settings": {
+        "rust-analyzer.linkedProjects": ["Cargo.toml"],
+        "editor.formatOnSave": true
+      }
+    }
+  },
+
+  // Runs on the HOST before the container starts. Grants local (unix-socket)
+  // X11 clients access to the display so the forwarded GUI can connect without
+  // juggling the GDM-managed auth cookie. Harmless/no-op on non-X11 hosts.
+  "initializeCommand": "xhost +local: || true",
+
+  "containerEnv": {
+    "DISPLAY": "${localEnv:DISPLAY}"
+  },
+
+  "mounts": [
+    "source=missioncenter-cargo-registry,target=/home/ubuntu/.cargo/registry,type=volume",
+    "source=missioncenter-target,target=${containerWorkspaceFolder}/target,type=volume",
+    // X11 display forwarding (host is X11)
+    "source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind"
+  ],
+
+  "runArgs": [
+    // GPU access for OpenGL/EGL graph rendering
+    "--device=/dev/dri",
+    "--group-add=44",
+    "--group-add=992"
+
+    // --- Full host hardware monitoring (OPTIONAL) ---------------------------
+    // The default setup renders the GUI and reports kernel-wide CPU/memory
+    // totals, but the process list only shows container processes. To make the
+    // app see the real host (processes, disks, sensors) like the native build,
+    // also add the lines below. This is near-privileged and largely removes the
+    // container's isolation from the host, so it is left disabled by default:
+    //   ,"--pid=host"
+    //   ,"--privileged"
+  ],
+
+  "postCreateCommand": "sudo chown ubuntu:ubuntu /home/ubuntu/.cargo/registry ${containerWorkspaceFolder}/target"
+}

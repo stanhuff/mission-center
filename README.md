@@ -97,6 +97,27 @@ Source code is available at [GitLab](https://gitlab.com/mission-center-devs/miss
 
 See [BUILD.md](BUILD.md) for instructions on building Mission Center.
 
+### Dev Container
+
+A [Dev Container](https://containers.dev/) definition is provided in
+[`.devcontainer/`](.devcontainer/) with all build dependencies (GTK4,
+libadwaita, Meson/Ninja, the Rust toolchain, etc.) pre-installed on an Ubuntu
+26.04 base. Open the project in a supporting editor (e.g. VS Code with the
+*Dev Containers* extension) and choose **Reopen in Container**, or build it with
+the [devcontainer CLI](https://github.com/devcontainers/cli):
+
+```bash
+devcontainer up --workspace-folder .
+devcontainer exec --workspace-folder . bash
+```
+
+Then build as described in [BUILD.md](BUILD.md). The
+[Claude Code](https://claude.com/claude-code) CLI is also preinstalled in the
+container (`claude`). Note that Mission Center reads host hardware
+(CPU/GPU/disk/network), so running the GUI meaningfully requires host device
+access and display forwarding; the container is intended primarily for building
+and development.
+
 ## Contributing
 
 ### Issues
