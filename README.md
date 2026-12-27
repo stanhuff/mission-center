@@ -101,6 +101,25 @@ Source code is available at [GitLab](https://gitlab.com/mission-center-devs/miss
 
 ## Building and running
 
+### Dev Container
+
+A [Dev Container](https://containers.dev/) definition is provided in
+[`.devcontainer/`](.devcontainer/) with all build dependencies (GTK4,
+libadwaita, Meson/Ninja, the Rust toolchain, etc.) pre-installed on an Ubuntu
+24.04 base. Open the project in a supporting editor (e.g. VS Code with the
+*Dev Containers* extension) and choose **Reopen in Container**, or build it with
+the [devcontainer CLI](https://github.com/devcontainers/cli):
+
+```bash
+devcontainer up --workspace-folder .
+devcontainer exec --workspace-folder . bash
+```
+
+Then build as described in [Building - Native](#building---native) below. Note
+that Mission Center reads host hardware (CPU/GPU/disk/network), so running the
+GUI meaningfully requires host device access and display forwarding; the
+container is intended primarily for building and development.
+
 ### Building - Native
 
 **Requirements:**
